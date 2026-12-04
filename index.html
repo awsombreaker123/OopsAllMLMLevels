@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLM Levels Decryptor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --card: #101010;
+      --card-2: #202020;
+      --border: #0a0a0a;
+      --text: #e6e9ef;
+      --muted: #939bb0;
+      --accent: #aaaaaa;
+      --accent-hover: #cccccc;
+      --ok: #3fb950;
+      --err: #f85149;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 var(--sans);
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 26px 16px;
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .drop:hover,
+    .drop.over {
+      border-color: var(--accent);
+      background: #1a1a1a;
+    }
+
+    .drop strong {
+      font-weight: 600;
+    }
+
+    .drop span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .drop input {
+      display: none;
+    }
+
+    .panel {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+    }
+
+    label.field {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    select,
+    input[type="text"],
+    input[type="number"] {
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font: 13px var(--sans);
+    }
+
+    input[type="text"].mono,
+    input[type="number"].mono {
+      font-family: var(--mono);
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+
+    details {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .adv {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 90px;
+      gap: 8px 10px;
+    }
+
+    @media (max-width: 480px) {
+      .adv { grid-template-columns: 1fr; }
+    }
+
+    .adv label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .bar {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card-2);
+      color: var(--text);
+      font: 13px var(--sans);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1018;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .list {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      overflow: hidden;
+    }
+
+    .list:empty {
+      display: none;
+    }
+
+    .group-head {
+      padding: 8px 12px;
+      background: var(--card-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item:last-child {
+      border-bottom: 0;
+    }
+
+    .item-info {
+      min-width: 0;
+    }
+
+    .item-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-meta {
+      font: 12px var(--mono);
+      color: var(--muted);
+    }
+
+    .item-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .item-btns button {
+      padding: 4px 9px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>MLM Levels Decryptor</h1>
+    <p class="sub">The tool that decrypts <code>.lpk</code> files from the infamous Main Levels Mod and converts it into <code>.gdlvl</code> (GD 2.209+) or <code>.gmd</code> (GDShare) files
+
+    <label class="drop" id="dropzone">
+      <strong>drop files here</strong>
+      <span>supported formats: .lpk, .txt, .gmd, .gdlvl</span>
+      <input id="fileInput" type="file" accept=".lpk,.txt,.gmd,.gdlvl" multiple>
+    </label>
+
+    <section class="panel">
+      <div class="row">
+        <label class="field">
+          Mode:
+          <select id="formatSelect">
+            <option value="gdlvl" selected>.gdlvl (GD 2.209+)</option>
+            <option value="gmd">.gmd (GDShare)</option>
+            <option value="both">Both (.gdlvl + .gmd)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <input id="decryptCheck" type="checkbox" checked>
+          Enable decryption (levelpackcrypt)
+        </label>
+
+        <label class="field">
+          <input id="decoysCheck" type="checkbox" checked>
+          Restore objects coords
+        </label>
+      </div>
+
+      <details>
+        <summary>Custom encryption (mostly for the sudden encryption updates)</summary>
+        <div class="adv">
+          <label>
+            DEFAULT_KEY
+            <input id="keyInput" class="mono" type="text" autocomplete="off" spellcheck="false">
+          </label>
+          <label>
+            Rounds
+            <input id="roundsInput" class="mono" type="number" min="1" max="32" step="1">
+          </label>
+        </div>
+      </details>
+    </section>
+
+    <div class="bar">
+      <div class="status" id="status">ready</div>
+      <div class="actions">
+        <button id="reconvertBtn" hidden>reconvert</button>
+        <button id="zipBtn" class="primary" hidden>bulk download (.zip)</button>
+      </div>
+    </div>
+
+    <div class="list" id="results"></div>
+
+    <footer>everything is local. i'm not that crazy for a vps based shit.</footer>
+  </main>
+
+  <script type="module">
+    import {
+      DEFAULT_KEY,
+      DEFAULT_ROUNDS,
+      convertLpk,
+      convertLevelString,
+      gmdToGdlvl,
+      gdlvlToGmd,
+      buildZip,
+      sanitizeFileName
+    } from "./script.js";
+
+    const $ = (id) => document.getElementById(id);
+    const dropzone = $("dropzone");
+    const fileInput = $("fileInput");
+    const formatSelect = $("formatSelect");
+    const decryptCheck = $("decryptCheck");
+    const decoysCheck = $("decoysCheck");
+    const keyInput = $("keyInput");
+    const roundsInput = $("roundsInput");
+    const statusEl = $("status");
+    const reconvertBtn = $("reconvertBtn");
+    const zipBtn = $("zipBtn");
+    const resultsEl = $("results");
+
+    const enc = new TextEncoder();
+
+    keyInput.value = DEFAULT_KEY;
+    roundsInput.value = String(DEFAULT_ROUNDS);
+
+    let lastFiles = [];
+    let convertedGroups = [];
+
+    function setStatus(text, cls = "") {
+      statusEl.textContent = text;
+      statusEl.className = cls ? `status ${cls}` : "status";
+    }
+
+    function downloadBlob(data, filename, mime = "application/octet-stream") {
+      const blob = new Blob([data], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function stripExt(name) {
+      return name.replace(/\.[^.]+$/, "");
+    }
+
+    function getOptions() {
+      const rounds = Math.max(1, Math.min(32, parseInt(roundsInput.value, 10) || DEFAULT_ROUNDS));
+      return {
+        format: formatSelect.value,
+        decrypt: decryptCheck.checked,
+        stripDecoys: decoysCheck.checked,
+        key: keyInput.value || DEFAULT_KEY,
+        rounds
+      };
+    }
+
+    async function processFiles(files) {
+      if (!files.length) return;
+      lastFiles = Array.from(files);
+      reconvertBtn.hidden = false;
+      zipBtn.hidden = true;
+      resultsEl.innerHTML = "";
+      convertedGroups = [];
+
+      const opts = getOptions();
+      setStatus(`processing ${lastFiles.length} files...`);
+
+      let totalLevels = 0;
+      let totalObjs = 0;
+      let totalDecoys = 0;
+
+      try {
+        for (const file of lastFiles) {
+          const lower = file.name.toLowerCase();
+
+          if (lower.endsWith(".lpk")) {
+            const buf = await file.arrayBuffer();
+            const pack = await convertLpk(buf, opts);
+            const title = pack.meta?.name || stripExt(file.name);
+            const items = pack.levels.map((lvl) => {
+              totalLevels++;
+              totalObjs += lvl.objectCount || 0;
+              totalDecoys += lvl.decoyCount || 0;
+              return {
+                name: lvl.name,
+                fileName: lvl.fileName || sanitizeFileName(lvl.name),
+                gmd: lvl.gmd || null,
+                gdlvl: lvl.gdlvl || null,
+                meta: `${lvl.objectCount} obj` + (lvl.decoyCount ? ` · -${lvl.decoyCount} decoys` : "")
+              };
+            });
+            convertedGroups.push({ title, folder: sanitizeFileName(title), items });
+          } else if (lower.endsWith(".gmd")) {
+            const gmd = await file.text();
+            const gdlvl = await gmdToGdlvl(gmd);
+            const base = sanitizeFileName(stripExt(file.name));
+            totalLevels++;
+            convertedGroups.push({
+              title: file.name,
+              folder: "",
+              items: [{ name: stripExt(file.name), fileName: base, gmd: null, gdlvl, meta: ".gmd → .gdlvl" }]
+            });
+          } else if (lower.endsWith(".gdlvl")) {
+            const gdlvl = await file.text();
+            const gmd = await gdlvlToGmd(gdlvl);
+            const base = sanitizeFileName(stripExt(file.name));
+            totalLevels++;
+            convertedGroups.push({
+              title: file.name,
+              folder: "",
+              items: [{ name: stripExt(file.name), fileName: base, gmd, gdlvl: null, meta: ".gdlvl → .gmd" }]
+            });
+          } else {
+            const text = await file.text();
+            const baseName = stripExt(file.name);
+            const lvl = await convertLevelString(text, { ...opts, name: baseName });
+            totalLevels++;
+            totalObjs += lvl.objectCount || 0;
+            totalDecoys += lvl.decoyCount || 0;
+            convertedGroups.push({
+              title: file.name,
+              folder: "",
+              items: [{
+                name: lvl.name || baseName,
+                fileName: lvl.fileName || sanitizeFileName(baseName),
+                gmd: lvl.gmd || null,
+                gdlvl: lvl.gdlvl || null,
+                meta: `${lvl.objectCount} obj` + (lvl.decoyCount ? ` · -${lvl.decoyCount} decoys` : "")
+              }]
+            });
+          }
+        }
+
+        renderResults();
+        const extra = totalObjs ? ` · ${totalObjs.toLocaleString("en-US")} obj` : "";
+        const dec = totalDecoys ? ` · got ${totalDecoys.toLocaleString("en-US")} decoys` : "";
+        setStatus(`converted: ${totalLevels} levels${extra}${dec}`, "ok");
+        zipBtn.hidden = totalLevels === 0;
+      } catch (err) {
+        console.error(err);
+        setStatus(`error: ${err?.message || err}`, "err");
+      }
+    }
+
+    function renderResults() {
+      resultsEl.innerHTML = "";
+      for (const group of convertedGroups) {
+        if (convertedGroups.length > 1 || group.items.length > 1) {
+          const head = document.createElement("div");
+          head.className = "group-head";
+          head.innerHTML = `<span></span><span>${group.items.length} шт.</span>`;
+          head.firstChild.textContent = group.title;
+          resultsEl.appendChild(head);
+        }
+
+        for (const item of group.items) {
+          const row = document.createElement("div");
+          row.className = "item";
+
+          const info = document.createElement("div");
+          info.className = "item-info";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "item-name";
+          nameEl.textContent = item.name;
+
+          const metaEl = document.createElement("div");
+          metaEl.className = "item-meta";
+          metaEl.textContent = item.meta;
+
+          info.append(nameEl, metaEl);
+
+          const btns = document.createElement("div");
+          btns.className = "item-btns";
+
+          if (item.gdlvl) {
+            const b = document.createElement("button");
+            b.textContent = ".gdlvl";
+            b.onclick = () => downloadBlob(item.gdlvl, `${item.fileName}.gdlvl`, "text/plain");
+            btns.appendChild(b);
+          }
+          if (item.gmd) {
+            const b = document.createElement("button");
+            b.textContent = ".gmd";
+            b.onclick = () => downloadBlob(item.gmd, `${item.fileName}.gmd`, "application/xml");
+            btns.appendChild(b);
+          }
+
+          row.append(info, btns);
+          resultsEl.appendChild(row);
+        }
+      }
+    }
+
+    zipBtn.addEventListener("click", () => {
+      const entries = [];
+      const multiGroup = convertedGroups.length > 1;
+      for (const group of convertedGroups) {
+        const prefix = multiGroup && group.folder ? `${group.folder}/` : "";
+        for (const item of group.items) {
+          if (item.gdlvl) entries.push({ name: `${prefix}${item.fileName}.gdlvl`, data: enc.encode(item.gdlvl) });
+          if (item.gmd) entries.push({ name: `${prefix}${item.fileName}.gmd`, data: enc.encode(item.gmd) });
+        }
+      }
+      if (!entries.length) return;
+      const zipBytes = buildZip(entries);
+      const zipName = convertedGroups.length === 1 && convertedGroups[0].folder
+        ? `${convertedGroups[0].folder}.zip`
+        : "mlm-levels.zip";
+      downloadBlob(zipBytes, zipName, "application/zip");
+    });
+
+    reconvertBtn.addEventListener("click", () => processFiles(lastFiles));
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files?.length) processFiles(fileInput.files);
+      fileInput.value = "";
+    });
+
+    for (const ev of ["dragenter", "dragover"]) {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("over");
+      });
+    }
+    for (const ev of ["dragleave", "drop"]) {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("over");
+      });
+    }
+    dropzone.addEventListener("drop", (e) => {
+      if (e.dataTransfer?.files?.length) processFiles(e.dataTransfer.files);
+    });
+  </script>
+</body>
+</html>
